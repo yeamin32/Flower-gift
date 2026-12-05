@@ -16,8 +16,13 @@ html,body{height:100%;margin:0;overflow:hidden;background:#f7f3ec;font-family:'L
 .b2{width:60vmax;height:60vmax;right:-20vmax;bottom:-20vmax;background:#f3b3c8;animation-duration:22s}
 .b3{width:45vmax;height:45vmax;left:20vw;top:35vh;background:#fcd8cc;animation-duration:26s}
 @keyframes drift{to{transform:translate(8vmax,6vmax) scale(1.12)}}
-.petal{position:absolute;top:-4vh;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0,#f8bfd0 45%,#ee8fae 100%);opacity:.8;pointer-events:none;animation:fall linear infinite}
-@keyframes fall{from{transform:translate(0,0)}to{transform:translate(var(--dx),112vh)}}
+
+/* falling hearts + sparkles */
+.petal{position:absolute;top:-10vh;pointer-events:none;animation:fall linear infinite}
+.petal svg{display:block;width:100%;height:100%}
+@keyframes fall{from{transform:translate(0,0) rotate(-14deg)}50%{transform:translate(calc(var(--dx)*.5),56vh) rotate(14deg)}to{transform:translate(var(--dx),118vh) rotate(-14deg)}}
+.spark{position:absolute;width:4px;height:4px;border-radius:50%;background:#fff;box-shadow:0 0 8px 3px rgba(255,255,255,.9);pointer-events:none;animation:tw 3.2s ease-in-out infinite}
+@keyframes tw{0%,100%{opacity:0;transform:scale(.4)}50%{opacity:.95;transform:scale(1)}}
 
 .scene{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px;opacity:0;pointer-events:none;transform:translateY(14px);transition:opacity 1.5s,transform 1.8s}
 .scene.on{opacity:1;transform:none}
@@ -36,6 +41,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#f7f3ec;font-family:'L
 .pol{position:relative;flex:none;width:var(--pw);background:#fff;padding:7px 7px 26px;box-shadow:0 6px 16px rgba(120,40,60,.28);transform:rotate(var(--r))}
 .pol::before{content:'';position:absolute;top:-8px;left:50%;width:44px;height:16px;margin-left:-22px;background:rgba(255,236,200,.75);transform:rotate(-3deg)}
 .pol img,.pol .ph{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:#f6cfda}
+.pol img{opacity:0;transition:opacity .9s}
 .pol .ph{display:flex;align-items:center;justify-content:center;font-size:30px;color:#e58ba2;font-style:normal}
 
 /* letter */
@@ -97,6 +103,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;z-index:2;pointer-events:no
 var HELLO = "From me to you.";
 var HELLO_SUB = "This is how much I love you.";
 var PHOTOS = ["1.jpg","2.jpg","3.jpg","4.jpg","5.jpg","6.jpg","7.jpg","8.jpg","9.jpg","10.jpg","11.jpg","12.jpg","13.jpg","14.jpg"];
+var WALL_SPEED = 30; // photo slide speed: smaller = slower (45 slow, 60 calm, 80 faster)
 var LETTER = "To My Dearest, I am writing this little note just because you have been on my mind all day long, which is nothing new since you pretty much live there anyway. Every single time I think about your smile, my heart does a tiny happy dance. I find myself smiling at my phone like a complete fool whenever your name pops up, and honestly, it is my absolute favorite part of the day. You have this wonderful way of making the whole world feel brighter and sweeter just by being you. Thank you for all the warm hugs, the soft giggles we share, and the beautiful comfort of knowing you are mine. Being your boyfriend is the happiest thing that has ever happened to me, and I count myself incredibly lucky to hold your hand and walk through life beside you. Please never forget how deeply you are loved and cherished. You are my favorite person, my safest space, and my absolute dream come true. I love you more than all the stars in the night sky, and I cannot wait until the next time I get to hold you close. Forever and always yours, Your Love";
 var FINAL = "I will always love you";
 var FINAL_SUB = "From, your forever";
@@ -111,14 +118,29 @@ function off(id){ var e=$(id); e.classList.remove('on'); e.classList.add('out');
 
 $('h1').textContent = HELLO; $('h2').textContent = HELLO_SUB;
 $('f1').textContent = FINAL; $('f2').textContent = FINAL_SUB;
-PHOTOS.concat([FINAL_PHOTO]).forEach(function(s){ var i = new Image(); i.src = s; });
 
-// floating petals
-for (var i = 0; i < 34; i++){
+// start loading every photo right away (while the intro plays)
+var loaded = PHOTOS.concat([FINAL_PHOTO]).map(function(s){
+  return new Promise(function(r){ var i = new Image(); i.onload = i.onerror = r; i.src = s; });
+});
+
+// ---------- soft falling hearts + sparkles ----------
+var HC = ['#f4a3bb','#ee8fae','#f8c3d2','#e5708f','#f6b7c6','#fbd5dc'];
+function heartSVG(c){
+  return '<svg viewBox="0 0 32 29"><path d="M16 28C6 20 1 14 1 8.5 1 4 4.5 1 8.5 1c3 0 6 1.8 7.5 5C17.5 2.8 20.5 1 23.5 1 27.5 1 31 4 31 8.5 31 14 26 20 16 28z" fill="'+c+'"/><ellipse cx="9" cy="8" rx="3.2" ry="2" fill="#fff" opacity=".45" transform="rotate(-35 9 8)"/></svg>';
+}
+for (var i = 0; i < 30; i++){
   var p = document.createElement('div'); p.className = 'petal';
-  var s = 6 + Math.random()*11;
-  p.style.cssText = 'left:'+Math.random()*100+'%;width:'+s+'px;height:'+s+'px;--dx:'+(Math.random()*160-80)+'px;animation-duration:'+(10+Math.random()*10)+'s;animation-delay:-'+Math.random()*16+'s';
+  var big = Math.random() < 0.2;
+  var s = big ? 34 + Math.random()*18 : 10 + Math.random()*16;
+  p.innerHTML = heartSVG(HC[(Math.random()*HC.length)|0]);
+  p.style.cssText = 'left:'+Math.random()*100+'%;width:'+s+'px;height:'+(s*0.9)+'px;opacity:'+(big ? .45 : .55+Math.random()*.35)+';'+(big ? 'filter:blur(1.5px);' : '')+'--dx:'+(Math.random()*160-80)+'px;animation-duration:'+(11+Math.random()*10)+'s;animation-delay:-'+Math.random()*18+'s';
   $('stage').insertBefore(p, $('hello'));
+}
+for (var j = 0; j < 14; j++){
+  var sp = document.createElement('div'); sp.className = 'spark';
+  sp.style.cssText = 'left:'+Math.random()*100+'%;top:'+Math.random()*100+'%;animation-delay:-'+Math.random()*3+'s;animation-duration:'+(2.5+Math.random()*2.5)+'s';
+  $('stage').insertBefore(sp, $('hello'));
 }
 
 // ---------- flowers (bloom, then fall) ----------
@@ -180,10 +202,13 @@ function polaroid(src){
   function ph(){ var x=document.createElement('div'); x.className='ph'; x.textContent='♡'; return x; }
   if (!src){ d.appendChild(ph()); return d; }
   var im = new Image(); im.alt = '';
+  im.onload = function(){ im.style.opacity = 1; };
   im.onerror = function(){ if (im.parentNode) d.replaceChild(ph(), im); };
   im.src = src; d.appendChild(im); return d;
 }
 async function runWall(){
+  // wait until all photos are loaded (max 12 seconds) before the wall starts
+  await Promise.race([Promise.all(loaded), sleep(12000)]);
   var strip = $('strip'); strip.innerHTML = '';
   var list = PHOTOS.length ? PHOTOS : ['','','','','',''];
   var pw = Math.min(innerWidth*0.34, 170), rows = innerHeight>innerWidth ? 3 : 2;
@@ -197,8 +222,8 @@ async function runWall(){
   strip.style.transition = 'none';
   strip.style.transform = 'translateX('+innerWidth+'px)';
   on('wall');
-  void strip.offsetWidth;
-  var total = strip.offsetWidth, D = (innerWidth+total)/130;
+  await sleep(900);
+  var total = strip.offsetWidth, D = (innerWidth+total)/WALL_SPEED;
   strip.style.transition = 'transform '+D+'s linear';
   strip.style.transform = 'translateX(-'+total+'px)';
   await sleep(D*1000);
@@ -225,6 +250,7 @@ async function runLetter(){
 async function run(){
   build(); started = performance.now(); requestAnimationFrame(frame);
   var d = $('endpol'), im = new Image(); im.alt = '';
+  im.onload = function(){ im.style.opacity = 1; };
   im.onerror = function(){ d.innerHTML = '<div class="ph">♡</div>'; };
   im.src = FINAL_PHOTO; d.appendChild(im);
   $('endcap').textContent = FINAL_CAPTION;
