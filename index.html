@@ -46,6 +46,12 @@ html,body{height:100%;margin:0;overflow:hidden;background:#f7f3ec;font-family:'L
 #txt::after{content:'';display:inline-block;width:1px;height:1em;margin-left:2px;background:#9d9684;vertical-align:text-bottom;animation:bl 1s steps(1) infinite}
 @keyframes bl{50%{opacity:0}}
 
+/* final photo */
+#endpic .pol{width:min(72vw,300px);--r:-3deg}
+#endpic .pol img,#endpic .pol .ph{aspect-ratio:4/5}
+#endcap{font:500 clamp(22px,6vw,30px)/1.35 'Caveat',cursive;font-style:normal;color:#8f3340;margin:14px 0 0;max-width:min(88vw,420px);opacity:0;transition:opacity 2s 1.8s}
+#endpic.on #endcap{opacity:1}
+
 /* heart */
 #heart svg{width:34px;height:34px;fill:none;stroke:#7d6d70;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .hp{stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 2.2s ease}
@@ -69,6 +75,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;z-index:2;pointer-events:no
   <div class="scene" id="letter"><div id="paper"><div id="txt"></div></div></div>
   <div class="scene" id="heart"><svg viewBox="0 0 100 100"><path class="hp" pathLength="1" d="M50 88C20 62 8 44 8 30 8 18 17 10 28 10c9 0 17 5 22 13C55 15 63 10 72 10c11 0 20 8 20 20 0 14-12 32-42 58z"/></svg></div>
   <div class="scene" id="final"><h2 class="script" id="f1"></h2><p class="sub" id="f2"></p></div>
+  <div class="scene" id="endpic"><div class="pol" id="endpol"></div><p id="endcap"></p></div>
 </div>
 <canvas id="c"></canvas>
 <div id="intro" role="button" tabindex="0" aria-label="Open your gift">
@@ -89,10 +96,12 @@ canvas{position:fixed;inset:0;width:100%;height:100%;z-index:2;pointer-events:no
 // ============ EDIT YOUR TEXT AND PHOTOS HERE ============
 var HELLO = "From me to you.";
 var HELLO_SUB = "This is how much I love you.";
-var PHOTOS = ["1.jpg","2.jpg","3.jpg","4.jpg","5.jpg","6.jpg"];
+var PHOTOS = ["1.jpg","2.jpg","3.jpg","4.jpg","5.jpg","6.jpg","7.jpg","8.jpg","9.jpg","10.jpg","11.jpg","12.jpg","13.jpg","14.jpg"];
 var LETTER = "To My Dearest, I am writing this little note just because you have been on my mind all day long, which is nothing new since you pretty much live there anyway. Every single time I think about your smile, my heart does a tiny happy dance. I find myself smiling at my phone like a complete fool whenever your name pops up, and honestly, it is my absolute favorite part of the day. You have this wonderful way of making the whole world feel brighter and sweeter just by being you. Thank you for all the warm hugs, the soft giggles we share, and the beautiful comfort of knowing you are mine. Being your boyfriend is the happiest thing that has ever happened to me, and I count myself incredibly lucky to hold your hand and walk through life beside you. Please never forget how deeply you are loved and cherished. You are my favorite person, my safest space, and my absolute dream come true. I love you more than all the stars in the night sky, and I cannot wait until the next time I get to hold you close. Forever and always yours, Your Love";
 var FINAL = "I will always love you";
 var FINAL_SUB = "From, your forever";
+var FINAL_PHOTO = "final.jpg";
+var FINAL_CAPTION = "I am always by your side, I always will be, I love you, my dear ❤️❤️‍🔥";
 // ========================================================
 
 var $ = function(id){ return document.getElementById(id); };
@@ -102,7 +111,7 @@ function off(id){ var e=$(id); e.classList.remove('on'); e.classList.add('out');
 
 $('h1').textContent = HELLO; $('h2').textContent = HELLO_SUB;
 $('f1').textContent = FINAL; $('f2').textContent = FINAL_SUB;
-PHOTOS.forEach(function(s){ var i = new Image(); i.src = s; });
+PHOTOS.concat([FINAL_PHOTO]).forEach(function(s){ var i = new Image(); i.src = s; });
 
 // floating petals
 for (var i = 0; i < 34; i++){
@@ -182,7 +191,7 @@ async function runWall(){
   for (var r=0;r<rows;r++){
     var row = document.createElement('div'); row.className = 'row';
     row.style.marginLeft = (r*pw*0.5)+'px';
-    for (var i=0;i<list.length;i++) row.appendChild(polaroid(list[(i+r*2)%list.length]));
+    for (var i=r;i<list.length;i+=rows) row.appendChild(polaroid(list[i]));
     strip.appendChild(row);
   }
   strip.style.transition = 'none';
@@ -215,6 +224,10 @@ async function runLetter(){
 // ---------- full show ----------
 async function run(){
   build(); started = performance.now(); requestAnimationFrame(frame);
+  var d = $('endpol'), im = new Image(); im.alt = '';
+  im.onerror = function(){ d.innerHTML = '<div class="ph">♡</div>'; };
+  im.src = FINAL_PHOTO; d.appendChild(im);
+  $('endcap').textContent = FINAL_CAPTION;
   await sleep(9400);
   on('hello'); await sleep(5000);
   off('hello'); await sleep(1500);
@@ -223,7 +236,9 @@ async function run(){
   await sleep(500);
   on('heart'); await sleep(3200);
   off('heart'); await sleep(900);
-  on('final');
+  on('final'); await sleep(6500);
+  off('final'); await sleep(1800);
+  on('endpic');
 }
 var started_ = false;
 function openGift(){
